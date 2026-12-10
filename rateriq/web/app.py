@@ -11,7 +11,7 @@ from rateriq import __version__
 from rateriq.config import APP_NAME, WORKBOOK_TITLE
 from rateriq.data import load_reference_data
 from rateriq.models import ReferenceData
-from rateriq.web.routes import api, pages
+from rateriq.web.routes import api, bulk, pages
 from rateriq.web.session import SessionStore, session_middleware
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -31,6 +31,7 @@ def create_app(reference: ReferenceData | None = None, sessions: SessionStore | 
     app.middleware("http")(session_middleware)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(api.router)
+    app.include_router(bulk.router)
     app.include_router(pages.router)
     return app
 

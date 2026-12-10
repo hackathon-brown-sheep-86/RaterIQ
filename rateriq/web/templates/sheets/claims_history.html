@@ -6,6 +6,7 @@
   Claims Adjustment splits incurred claims into attritional and large before trending.</p>
 {% include "partials/form_errors.html" %}
 <form method="post" action="/sheets/claims-history" data-autosave novalidate>
+  <input type="hidden" name="target" value="{{ target }}">
   <div class="table-wrap">
     <table class="xl claims-grid">
       <thead>

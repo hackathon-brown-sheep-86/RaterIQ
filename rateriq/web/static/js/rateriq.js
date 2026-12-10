@@ -2,15 +2,18 @@
 (() => {
   "use strict";
 
-  // Replace every element marked data-live="…" with its freshly rendered counterpart. Input
-  // fields are never live regions, so focus and typing position are preserved.
-  const swapLiveRegions = (html) => {
+  // Replace every element marked data-live="…" (or only the one named ``only``) with its freshly
+  // rendered counterpart. Input fields are never live regions, so focus and typing position are preserved.
+  const swapLiveRegions = (html, only) => {
     const fresh = new DOMParser().parseFromString(html, "text/html");
-    document.querySelectorAll("[data-live]").forEach((current) => {
+    document.querySelectorAll(only ? `[data-live="${CSS.escape(only)}"]` : "[data-live]").forEach((current) => {
       const replacement = fresh.querySelector(`[data-live="${CSS.escape(current.dataset.live)}"]`);
       if (replacement) current.replaceWith(replacement);
     });
   };
+
+  // Saves waiting for their short debounce; flushed when the user leaves the page (see below).
+  const pendingSaves = [];
 
   // Excel-like recalculation: every committed edit saves the sheet and refreshes calculated cells.
   const initAutosave = (form) => {
@@ -37,11 +40,18 @@
           headers: { "X-Requested-With": "fetch" },
           credentials: "same-origin",
           signal: controller.signal,
+          keepalive: true, // completes even if the user has already moved to another page
         });
         const html = await response.text();
         if (current !== sequence) return;
         if (response.status >= 500) {
           setStatus(`The server could not recalculate (error ${response.status}) - changes may not be saved.`, "error");
+          return;
+        }
+        if (response.status === 409) {
+          // The quote or policy this page shows is gone (e.g. a new batch was uploaded): explain, keep the values.
+          swapLiveRegions(html, "notice");
+          setStatus("Not saved - this page is out of date. Reload it to continue.", "error");
           return;
         }
         swapLiveRegions(html);
@@ -57,14 +67,35 @@
 
     form.addEventListener("change", () => {
       clearTimeout(timer);
-      timer = setTimeout(save, 120);
+      timer = setTimeout(() => {
+        timer = undefined;
+        save();
+      }, 120);
     });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       clearTimeout(timer);
+      timer = undefined;
+      save();
+    });
+    pendingSaves.push(() => {
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
       save();
     });
   };
+
+  // An edit is committed when its field loses focus, which happens as the user clicks a sheet tab,
+  // ◀ / ▶ or another button: send that save before the click navigates away.
+  document.addEventListener(
+    "click",
+    (event) => {
+      const control = event.target.closest?.("a[href], button");
+      if (control && !control.closest("form[data-autosave]")) pendingSaves.forEach((flush) => flush());
+    },
+    true,
+  );
 
   const sortKey = (cell) => {
     const raw = (cell?.dataset.sort ?? cell?.textContent ?? "").trim();
@@ -128,4 +159,8 @@
     }),
   );
   document.querySelectorAll("[data-print]").forEach((button) => button.addEventListener("click", () => window.print()));
+  // Inputs that navigate as soon as they change (e.g. the bulk batch "Policy N of M" box).
+  document.querySelectorAll("[data-autosubmit]").forEach((input) =>
+    input.addEventListener("change", () => input.form?.requestSubmit()),
+  );
 })();

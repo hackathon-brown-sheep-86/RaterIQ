@@ -211,13 +211,17 @@ def _to_date(text: str) -> date:
 
 
 def convert(kind: str, raw: object) -> object:
-    """Convert one submitted form value; blank numeric/date cells become ``None``."""
+    """Convert one submitted form value; blank numeric/date cells become ``None``.
+
+    ``percent`` values are typed as percentages (22 = 22%); ``decimal`` values are plain numbers
+    (0.22 stays 0.22), the form the bulk CSV uses for percentages without a % sign.
+    """
     text = str(raw if raw is not None else "").strip()
     if kind in TEXT_KINDS:
         return text
     if not text:
         return None
-    if kind in {"money", "money_choice"}:
+    if kind in {"money", "money_choice", "decimal"}:
         return _to_float(text)
     if kind in {"integer", "year"}:
         return _to_int(text)

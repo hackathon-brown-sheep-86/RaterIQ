@@ -1,0 +1,11 @@
+{# Dashboard view switch, shown when a bulk batch is loaded. #}
+{% if batch %}
+<nav class="view-toggle" aria-label="Dashboard view">
+  <a href="/sheets/dashboard" class="{{ 'active' if dashboard_view != 'portfolio' }}"
+     {% if dashboard_view != 'portfolio' %}aria-current="page"{% endif %}>
+    {{ ("This policy · " ~ (risk.policy_reference or "batch policy")) if viewing_batch else "My quote" }}</a>
+  <a href="/sheets/dashboard?view=portfolio" class="{{ 'active' if dashboard_view == 'portfolio' }}"
+     {% if dashboard_view == 'portfolio' %}aria-current="page"{% endif %}>
+    Portfolio · {{ batch.filename }} ({{ batch.policies|length }} policies)</a>
+</nav>
+{% endif %}
