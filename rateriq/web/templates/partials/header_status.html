@@ -1,0 +1,6 @@
+{% import "partials/macros.html" as m %}
+<div class="header-quote" data-live="header-status">
+  <span class="header-meta">{{ risk.customer_name or "No customer" }} · {{ risk.policy_reference or "No reference" }}</span>
+  <a class="header-status-link" href="/sheets/pricing-engine">{{ m.status_chip(wb.pricing.quote_valid, wb.validation.error_count) }}</a>
+  <span class="header-premium">Final quoted premium <strong>{{ wb.pricing.final_quoted_premium|fmt("gbp2") }}</strong></span>
+</div>

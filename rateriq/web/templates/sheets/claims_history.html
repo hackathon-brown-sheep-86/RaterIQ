@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% block content %}
+{{ m.legend(["input", "calc", "error"]) }}
+<p class="sheet-note">Large claims are a <strong>subset</strong> of incurred claims - they are never added to incurred claims again.
+  Claims Adjustment splits incurred claims into attritional and large before trending.</p>
+{% include "partials/form_errors.html" %}
+<form method="post" action="/sheets/claims-history" data-autosave novalidate>
+  <div class="table-wrap">
+    <table class="xl claims-grid">
+      <thead>
+        <tr class="col-letters"><th class="rownum"></th>{% for letter in "ABCDEFGHI" %}<th>{{ letter }}</th>{% endfor %}</tr>
+        <tr class="col-headers">
+          <th class="rownum">4</th>
+          <th>Policy Year</th><th>Claim Count</th><th>Paid Claims</th><th>Outstanding Claims</th>
+          <th>Incurred Claims</th><th>Large Claims</th><th>Annual Turnover</th>
+          <th>Claim Frequency <small>per £1m turnover</small></th><th>Average Claim Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in wb.claims_history.rows %}
+          {% set i = loop.index0 %}
+          {% set v = claim_values[i] %}
+          <tr>
+            <th class="rownum">{{ 5 + i }}</th>
+            <td class="input">{{ m.cell_input("claims-%d-policy_year"|format(i), v.policy_year, "year", "Row %d policy year"|format(5 + i)) }}</td>
+            <td class="input">{{ m.cell_input("claims-%d-claim_count"|format(i), v.claim_count, "integer", "Row %d claim count"|format(5 + i)) }}</td>
+            <td class="input">{{ m.cell_input("claims-%d-paid_claims"|format(i), v.paid_claims, "money", "Row %d paid claims"|format(5 + i)) }}</td>
+            <td class="input">{{ m.cell_input("claims-%d-outstanding_claims"|format(i), v.outstanding_claims, "money", "Row %d outstanding claims"|format(5 + i)) }}</td>
+            {% set oversized_row = oversized[i] %}
+            <td class="calc num{{ ' err' if oversized_row }}" data-live="ch-{{ i }}-incurred"
+                {% if oversized_row %}title="Large claims exceed incurred claims"{% endif %}>{{ row.incurred_claims|fmt("gbp") }}</td>
+            <td class="input">{{ m.cell_input("claims-%d-large_claims"|format(i), v.large_claims, "money", "Row %d large claims"|format(5 + i)) }}</td>
+            <td class="input">{{ m.cell_input("claims-%d-annual_turnover"|format(i), v.annual_turnover, "money", "Row %d annual turnover"|format(5 + i)) }}</td>
+            <td class="calc num" data-live="ch-{{ i }}-frequency">{{ row.claim_frequency|fmt("decimal2") }}</td>
+            <td class="calc num" data-live="ch-{{ i }}-average">{{ row.average_claim_cost|fmt("gbp") }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% set t = wb.claims_history.totals %}
+      <tfoot>
+        <tr class="totals">
+          <th class="rownum">{{ 5 + wb.claims_history.rows|length }}</th>
+          <td>Total</td>
+          <td class="calc num" data-live="ch-total-count">{{ t.claim_count|fmt("integer") }}</td>
+          <td class="calc num" data-live="ch-total-paid">{{ t.paid_claims|fmt("gbp") }}</td>
+          <td class="calc num" data-live="ch-total-outstanding">{{ t.outstanding_claims|fmt("gbp") }}</td>
+          <td class="calc num" data-live="ch-total-incurred">{{ t.incurred_claims|fmt("gbp") }}</td>
+          <td class="calc num" data-live="ch-total-large">{{ t.large_claims|fmt("gbp") }}</td>
+          <td class="calc num" data-live="ch-total-turnover">{{ t.annual_turnover|fmt("gbp") }}</td>
+          <td class="calc num" data-live="ch-total-frequency">{{ t.claim_frequency|fmt("decimal2") }}</td>
+          <td class="calc num" data-live="ch-total-average">{{ t.average_claim_cost|fmt("gbp") }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Recalculate</button>
+    <span class="save-status" data-save-status aria-live="polite">Changes recalculate the workbook automatically.</span>
+  </div>
+</form>
+<dl class="formula-legend">
+  <dt>E · Incurred Claims</dt><dd><code class="formula">=C5+D5</code> Paid + Outstanding</dd>
+  <dt>H · Claim Frequency</dt><dd><code class="formula">=IFERROR(B5/G5*1000000,0)</code> claims per £1m turnover</dd>
+  <dt>I · Average Claim Cost</dt><dd><code class="formula">=IFERROR(E5/B5,0)</code> incurred per claim</dd>
+</dl>
+<div class="panel-row">
+  {% include "partials/live_summary.html" %}
+  {% include "partials/validation.html" %}
+</div>
+{% endblock %}

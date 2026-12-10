@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% block content %}
+{{ m.legend(["calc", "error"]) }}
+<p class="sheet-note">Rows 5 to {{ 4 + wb.claims_adjustment.rows|length }} hold the policy years; row {{ 5 + wb.claims_adjustment.rows|length }} holds the totals.
+  The overall adjusted loss rate is total adjusted ultimate claims divided by total historical turnover.</p>
+{% set totals = wb.claims_adjustment.totals %}
+<div class="table-wrap">
+  <table class="xl adj-grid freeze-first">
+    <thead>
+      <tr class="col-letters"><th class="rownum"></th>{% for col in columns %}<th>{{ col.letter }}</th>{% endfor %}</tr>
+      <tr class="col-headers"><th class="rownum">4</th>{% for col in columns %}<th>{{ col.header }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for r in wb.claims_adjustment.rows %}
+        {% set row_index = loop.index0 %}
+        <tr>
+          <th class="rownum">{{ 5 + row_index }}</th>
+          {% for col in columns %}
+            {% set value = r[col.field] %}
+            {% if col.field == "adjusted_loss_rate" %}
+              <td class="calc num databar{{ ' err' if value is none }}" style="--bar: {{ bars[row_index] }}%">{{ m.val(value, col.fmt) }}</td>
+            {% else %}
+              <td class="calc{{ ' num' if col.fmt != 'year' }}{{ ' err' if value is none }}">{{ m.val(value, col.fmt) }}</td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="totals">
+        <th class="rownum">{{ 5 + wb.claims_adjustment.rows|length }}</th>
+        {% for col in columns %}
+          {% if loop.first %}<td>Total</td>
+          {% elif col.total %}<td class="calc num{{ ' err' if totals[col.field] is none }}">{{ m.val(totals[col.field], col.fmt) }}</td>
+          {% else %}<td></td>{% endif %}
+        {% endfor %}
+      </tr>
+    </tfoot>
+  </table>
+</div>
+<h2 class="section-heading">Column formulas (row 5 shown)</h2>
+<dl class="formula-legend columns">
+  {% for col in columns %}
+    <dt>{{ col.letter }} · {{ col.header }}</dt><dd><code class="formula">{{ col.formula }}</code></dd>
+  {% endfor %}
+  <dt>Row {{ 5 + wb.claims_adjustment.rows|length }} · Totals</dt><dd><code class="formula">=SUM(B5:B9)</code> for amounts; <code class="formula">=M10/N10*1000</code> for the loss rate</dd>
+</dl>
+{% endblock %}

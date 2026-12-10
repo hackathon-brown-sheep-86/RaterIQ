@@ -1,0 +1,10 @@
+{
+  "description": "Synthetic five-year Public Liability claims history (policy years 2022-2026) for the ABC Manufacturing Ltd demonstration case. Large claims are a subset of incurred claims.",
+  "claims": [
+    {"policy_year": 2022, "claim_count": 7, "paid_claims": 24850, "outstanding_claims": 0, "large_claims": 0, "annual_turnover": 9400000},
+    {"policy_year": 2023, "claim_count": 9, "paid_claims": 41300, "outstanding_claims": 2700, "large_claims": 18500, "annual_turnover": 10100000},
+    {"policy_year": 2024, "claim_count": 8, "paid_claims": 21600, "outstanding_claims": 4900, "large_claims": 0, "annual_turnover": 10700000},
+    {"policy_year": 2025, "claim_count": 10, "paid_claims": 15200, "outstanding_claims": 17300, "large_claims": 0, "annual_turnover": 11300000},
+    {"policy_year": 2026, "claim_count": 6, "paid_claims": 4100, "outstanding_claims": 18400, "large_claims": 0, "annual_turnover": 11800000}
+  ]
+}

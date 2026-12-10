@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{# Every pricing value below is read from wb.pricing (the Pricing Engine) - nothing is recalculated here. #}
+{% set p = wb.pricing %}
+{% block content %}
+<div class="quote-toolbar no-print">
+  <button type="button" class="btn btn-primary" data-print>Print / save as PDF</button>
+  <span>All pricing values link directly to the <a href="/sheets/pricing-engine">Pricing Engine</a>.</span>
+</div>
+<article class="quote-doc{{ ' invalid' if not p.quote_valid }}">
+  <header class="quote-head">
+    <div>
+      <div class="quote-brand">{{ app_name }} Underwriting</div>
+      <h2>Public Liability Quotation</h2>
+      <div class="quote-customer">{{ risk.customer_name or "—" }}</div>
+    </div>
+    <div class="quote-ref">
+      <div>Quote reference <strong>{{ risk.policy_reference or "—" }}</strong></div>
+      <div>Prepared {{ today|fmt("date") }}</div>
+      {{ m.status_chip(p.quote_valid, wb.validation.error_count) }}
+    </div>
+  </header>
+
+  {% if not p.quote_valid %}
+    <div class="alert alert-error">
+      <strong>This quotation is NOT VALID and must not be issued.</strong>
+      <ul>{% for check in wb.validation.errors %}<li>{{ check.location }} – {{ check.message }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+
+  <section class="quote-grid">
+    <div>
+      <h3>Customer Information</h3>
+      <dl class="kv">
+        <dt>Customer</dt><dd>{{ risk.customer_name or "—" }}</dd>
+        <dt>Business type</dt><dd>{{ risk.business_type or "—" }}</dd>
+        <dt>Trade</dt><dd>{{ risk.trade_code }}{% if trade %} – {{ trade.description }}{% endif %}</dd>
+        <dt>Territory</dt><dd>{{ risk.territory or "—" }}</dd>
+        <dt>New / renewal</dt><dd>{{ risk.transaction_type or "—" }}</dd>
+        <dt>Annual turnover</dt><dd>{{ m.val(risk.annual_turnover, "gbp") }}</dd>
+        <dt>Employees</dt><dd>{{ m.val(risk.number_of_employees, "integer") }}</dd>
+        <dt>Annual payroll</dt><dd>{{ m.val(risk.annual_payroll, "gbp") }}</dd>
+        <dt>Locations</dt><dd>{{ m.val(risk.number_of_locations, "integer") }}</dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Policy Details</h3>
+      <dl class="kv">
+        <dt>Policy reference</dt><dd>{{ risk.policy_reference or "—" }}</dd>
+        <dt>Product</dt><dd>{{ risk.product }}</dd>
+        <dt>Period of insurance</dt><dd>{{ risk.policy_start_date|fmt("date") or "—" }} to {{ risk.policy_end_date|fmt("date") or "—" }}</dd>
+        <dt>Rating year</dt><dd>{{ risk.rating_year|fmt("year") }}</dd>
+      </dl>
+      <h3>Coverage</h3>
+      <dl class="kv">
+        <dt>Limit of indemnity</dt><dd>{{ m.val(risk.limit_of_indemnity, "gbp") }}</dd>
+        <dt>Deductible</dt><dd>{{ m.val(risk.deductible, "gbp") }}</dd>
+        <dt>Coverage territory</dt><dd>{{ risk.coverage_territory or "—" }}</dd>
+        <dt>Risk quality</dt><dd>{{ risk.risk_quality or "—" }}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="quote-grid">
+    <div>
+      <h3>Pricing Results</h3>
+      <table class="quote-table">
+        <tbody>
+          <tr><td>Book expected claims</td><td>{{ m.val(p.book_expected_claims, "gbp2") }}</td></tr>
+          <tr><td>Experience expected claims</td><td>{{ p.experience_expected_claims|fmt("gbp2") }}</td></tr>
+          <tr><td>Blended expected claims</td><td>{{ m.val(p.blended_expected_claims, "gbp2") }}</td></tr>
+          <tr><td>Expense ratio</td><td>{{ p.expense_ratio|fmt("pct") }}</td></tr>
+          <tr><td>Target profit ratio</td><td>{{ p.profit_ratio|fmt("pct") }}</td></tr>
+          <tr class="subtotal"><td>Technical premium</td><td>{{ p.technical_premium|fmt("gbp2") }}</td></tr>
+          <tr><td>Underwriter adjustment</td><td>{{ p.underwriter_adjustment|fmt("signed_pct") }}</td></tr>
+          <tr class="total"><td>Final quoted premium</td><td>{{ p.final_quoted_premium|fmt("gbp2") }}</td></tr>
+          <tr><td>Expected loss ratio</td><td>{{ p.expected_loss_ratio|fmt("pct") }}</td></tr>
+          <tr><td>Premium rate per £1,000 turnover</td><td>{{ p.premium_rate|fmt("rate") }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Credibility Weighting</h3>
+      <div class="credibility-bar" role="img"
+           aria-label="Experience {{ p.experience_credibility|fmt('pct') }}, book {{ p.book_credibility|fmt('pct') }}">
+        <span class="exp" style="width: {{ (p.experience_credibility * 100)|round(1) }}%"></span>
+        <span class="book" style="width: {{ (p.book_credibility * 100)|round(1) }}%"></span>
+      </div>
+      <dl class="kv">
+        <dt><span class="swatch exp"></span>Experience rating</dt><dd>{{ p.experience_credibility|fmt("pct") }} × {{ p.experience_expected_claims|fmt("gbp") }}</dd>
+        <dt><span class="swatch book"></span>Book rating</dt><dd>{{ p.book_credibility|fmt("pct") }} × {{ m.val(p.book_expected_claims, "gbp") }}</dd>
+        <dt>Blended expected claims</dt><dd>{{ m.val(p.blended_expected_claims, "gbp") }}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h3>Underwriting Commentary</h3>
+    <ul class="commentary">
+      {% for note in wb.commentary %}<li>{{ note }}</li>{% endfor %}
+    </ul>
+  </section>
+
+  <footer class="quote-foot">
+    Synthetic rates and claims - demonstration only; not an actuarially approved pricing tool.
+    Generated by {{ app_name }} v{{ version }} ({{ workbook_name }}).
+  </footer>
+</article>
+{% endblock %}

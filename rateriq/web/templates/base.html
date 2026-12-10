@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ sheet.number }}. {{ sheet.title }} · {{ app_name }}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f2a44'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='15' font-weight='700' fill='white' text-anchor='middle'%3EIQ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/rateriq.css">
+  {% block head %}{% endblock %}
+</head>
+<body class="sheet-{{ sheet.slug }}">
+  <header class="app-header">
+    <a class="brand" href="/sheets/dashboard" title="Open the dashboard">
+      <span class="brand-mark" aria-hidden="true">IQ</span>
+      <span class="brand-text">
+        <span class="brand-name">{{ app_name }}</span>
+        <span class="brand-sub">{{ workbook_title }} · Public Liability</span>
+      </span>
+    </a>
+    {% include "partials/header_status.html" %}
+    <form class="header-actions" method="post" action="/workbook/reset"
+          data-confirm="Reset the Risk Input and Claims History to the demo defaults?">
+      <input type="hidden" name="next" value="{{ sheet.url }}">
+      <button class="btn btn-light" type="submit">Reset inputs</button>
+    </form>
+  </header>
+
+  <main class="sheet">
+    <section class="sheet-title">
+      <div class="sheet-kicker">Worksheet {{ sheet.number }} of {{ sheets|length }} · {{ kind_labels[sheet.kind] }}</div>
+      <h1>{{ sheet.title }}</h1>
+      <p>{{ sheet.summary }}</p>
+    </section>
+    <div class="sheet-body">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <nav class="sheet-tabs" aria-label="Worksheets">
+    {% for s in sheets %}
+      <a class="tab tab-{{ s.kind }}{% if s.slug == sheet.slug %} active{% endif %}" href="{{ s.url }}"
+         {% if s.slug == sheet.slug %}aria-current="page"{% endif %}><span class="tab-num">{{ s.number }}</span>{{ s.title }}</a>
+    {% endfor %}
+  </nav>
+
+  <script src="/static/js/rateriq.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

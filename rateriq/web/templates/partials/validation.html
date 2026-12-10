@@ -1,0 +1,15 @@
+{% set report = wb.validation %}
+<section class="card validation" id="validation" data-live="validation">
+  <h2>Validation checks <span class="count {{ 'ok' if report.is_valid else 'error' }}">{{ report.checks|length - report.error_count }}/{{ report.checks|length }} passed</span></h2>
+  <ul class="checks">
+    {% for check in report.checks|sort(attribute="passed") %}
+      <li class="{{ 'pass' if check.passed else 'fail' }}">
+        <span class="badge">{{ "PASS" if check.passed else "FAIL" }}</span>
+        <span>
+          <strong>{{ check.description }}</strong>
+          <small>{{ check.location }}{% if not check.passed %} — {{ check.message }}{% endif %}</small>
+        </span>
+      </li>
+    {% endfor %}
+  </ul>
+</section>

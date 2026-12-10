@@ -1,0 +1,14 @@
+{% import "partials/macros.html" as m %}
+{% set p = wb.pricing %}
+<section class="card live-summary" data-live="summary" aria-live="polite">
+  <h2>Live pricing</h2>
+  <dl class="kv">
+    <dt>Book expected claims</dt><dd>{{ m.val(p.book_expected_claims, "gbp") }}</dd>
+    <dt>Experience expected claims</dt><dd>{{ m.val(p.experience_expected_claims, "gbp") }}</dd>
+    <dt>Blended expected claims</dt><dd>{{ m.val(p.blended_expected_claims, "gbp") }}</dd>
+    <dt>Technical premium</dt><dd>{{ p.technical_premium|fmt("gbp2") }}</dd>
+    <dt class="strong">Final quoted premium</dt><dd class="strong">{{ p.final_quoted_premium|fmt("gbp2") }}</dd>
+    <dt>Expected loss ratio</dt><dd>{{ p.expected_loss_ratio|fmt("pct") }}</dd>
+  </dl>
+  <div class="summary-status">{{ m.status_chip(p.quote_valid, wb.validation.error_count) }}</div>
+</section>

@@ -1,0 +1,110 @@
+{
+  "trade_rates": {
+    "name": "tblTradeRates",
+    "title": "Trade Base Rates",
+    "key_label": "Trade Code",
+    "description_label": "Industry",
+    "value_label": "Base Rate per GBP 1,000 Turnover",
+    "column_order": ["key", "description", "value"],
+    "rows": [
+      {"key": "T001", "description": "Office Services", "value": 0.80},
+      {"key": "T002", "description": "Retail", "value": 1.50},
+      {"key": "T003", "description": "Hospitality", "value": 2.40},
+      {"key": "T004", "description": "Manufacturing", "value": 3.20},
+      {"key": "T005", "description": "Construction", "value": 5.80},
+      {"key": "T006", "description": "Logistics", "value": 3.90},
+      {"key": "T007", "description": "Food Processing", "value": 3.50},
+      {"key": "T008", "description": "Warehousing", "value": 2.70},
+      {"key": "T009", "description": "Healthcare Services", "value": 4.20},
+      {"key": "T010", "description": "Education", "value": 1.80},
+      {"key": "T011", "description": "Property Management", "value": 2.60},
+      {"key": "T012", "description": "Automotive Services", "value": 4.10},
+      {"key": "T013", "description": "Wholesale Distribution", "value": 2.30},
+      {"key": "T014", "description": "Engineering Services", "value": 3.70},
+      {"key": "T015", "description": "Cleaning Services", "value": 3.10}
+    ]
+  },
+  "territory_factors": {
+    "name": "tblTerritoryFactors",
+    "title": "Territory Factors",
+    "key_label": "Territory",
+    "description_label": "Description",
+    "value_label": "Factor",
+    "rows": [
+      {"key": "UK", "description": "Reference Territory", "value": 1.00},
+      {"key": "Ireland", "description": "Ireland", "value": 1.08},
+      {"key": "EU", "description": "European Union", "value": 1.12},
+      {"key": "Worldwide Ex US", "description": "Worldwide excluding USA", "value": 1.30},
+      {"key": "Worldwide Incl US", "description": "Worldwide including USA", "value": 1.75}
+    ]
+  },
+  "limit_factors": {
+    "name": "tblLimitFactors",
+    "title": "Limit of Indemnity Factors",
+    "key_label": "Limit of Indemnity",
+    "value_label": "Factor",
+    "rows": [
+      {"key": 1000000, "value": 0.78},
+      {"key": 2000000, "value": 0.90},
+      {"key": 5000000, "value": 1.00},
+      {"key": 10000000, "value": 1.23},
+      {"key": 15000000, "value": 1.38},
+      {"key": 20000000, "value": 1.55}
+    ]
+  },
+  "deductible_factors": {
+    "name": "tblDeductibleFactors",
+    "title": "Deductible Factors",
+    "key_label": "Deductible",
+    "value_label": "Factor",
+    "rows": [
+      {"key": 0, "value": 1.18},
+      {"key": 1000, "value": 1.10},
+      {"key": 2500, "value": 1.05},
+      {"key": 5000, "value": 1.00},
+      {"key": 10000, "value": 0.93},
+      {"key": 25000, "value": 0.83},
+      {"key": 50000, "value": 0.74},
+      {"key": 100000, "value": 0.65}
+    ]
+  },
+  "risk_factors": {
+    "name": "tblRiskFactors",
+    "title": "Risk Management Factors",
+    "key_label": "Risk Quality",
+    "value_label": "Factor",
+    "rows": [
+      {"key": "Excellent", "value": 0.80},
+      {"key": "Good", "value": 0.90},
+      {"key": "Average", "value": 1.00},
+      {"key": "Below Average", "value": 1.15},
+      {"key": "Poor", "value": 1.30}
+    ]
+  },
+  "inflation_rates": {
+    "name": "tblInflationRates",
+    "title": "Claims Inflation Assumptions",
+    "key_label": "Claim Type",
+    "description_label": "Usage",
+    "value_label": "Annual Inflation",
+    "rows": [
+      {"key": "Attritional", "description": "Applied to attritional claims", "value": 0.040},
+      {"key": "Large Claims", "description": "Applied to large claims", "value": 0.060},
+      {"key": "Bodily Injury", "description": "Future extension - not applied", "value": 0.070},
+      {"key": "Property Damage", "description": "Future extension - not applied", "value": 0.035}
+    ]
+  },
+  "development_factors": {
+    "name": "tblDevelopmentFactors",
+    "title": "Claims Development Factors",
+    "key_label": "Development Age (Months)",
+    "value_label": "Development Factor",
+    "rows": [
+      {"key": 12, "value": 1.40},
+      {"key": 24, "value": 1.20},
+      {"key": 36, "value": 1.10},
+      {"key": 48, "value": 1.04},
+      {"key": 60, "value": 1.00}
+    ]
+  }
+}

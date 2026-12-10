@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% block content %}
+{{ m.legend(["input", "calc", "error"]) }}
+<div class="split">
+  <div class="split-main">
+    {% include "partials/form_errors.html" %}
+    <form method="post" action="/sheets/risk-input" data-autosave novalidate>
+      <div class="table-wrap">
+        <table class="xl form-grid">
+          <thead>
+            <tr class="col-letters"><th class="rownum"></th><th>A</th><th>B</th><th>C</th></tr>
+          </thead>
+          <tbody>
+            {% for section in sections %}
+              <tr class="section-row"><th class="rownum">{{ section.row }}</th><td colspan="3">{{ section.title }}</td></tr>
+              {% for f in section.fields %}
+                <tr>
+                  <th class="rownum">{{ f.row }}</th>
+                  <td class="label"><label for="f-{{ f.name }}">{{ f.label }}</label></td>
+                  {% if f.kind == "calculated" %}
+                    <td class="calc num" data-live="cell-{{ f.name }}">{{ risk.book_credibility|fmt("pct") }}</td>
+                    <td class="note"><code class="formula">{{ f.note }}</code></td>
+                  {% else %}
+                    <td class="input">{{ m.field(f, values[f.name], options.get(f.name)) }}</td>
+                    <td class="note" data-live="note-{{ f.name }}">{{ notes[f.name] }}</td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Recalculate</button>
+        <span class="save-status" data-save-status aria-live="polite">Changes recalculate the workbook automatically.</span>
+      </div>
+    </form>
+  </div>
+  <aside class="side-panel">
+    {% include "partials/live_summary.html" %}
+    {% include "partials/validation.html" %}
+  </aside>
+</div>
+{% endblock %}

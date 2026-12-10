@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% set cell_class = "assume" if sheet.kind == "assumption" else "ref" %}
+{% block content %}
+{{ m.legend([cell_class]) }}
+<div class="table-meta">
+  <span>Excel table <code class="formula">{{ table.name }}</code></span>
+  <span>{{ sheet.usage }}</span>
+</div>
+<div class="table-wrap">
+  <table class="xl ref-grid" data-filter data-sortable>
+    <thead>
+      <tr class="col-letters"><th class="rownum"></th>{% for _ in table.columns %}<th>{{ "ABCD"[loop.index0] }}</th>{% endfor %}<th></th></tr>
+      <tr class="col-headers">
+        <th class="rownum">4</th>
+        {% for field, label in table.columns %}<th>{{ label }}</th>{% endfor %}
+        <th>In Use</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row, active in table_rows %}
+        <tr class="{{ 'is-active' if active }}">
+          <th class="rownum">{{ 5 + loop.index0 }}</th>
+          {% for field, label in table.columns %}
+            {% if field == "key" %}
+              <td class="{{ cell_class }}" data-sort="{{ row.key }}">{{ row.key|fmt(sheet.key_format) }}</td>
+            {% elif field == "value" %}
+              <td class="{{ cell_class }} num" data-sort="{{ row.value }}">{{ row.value|fmt(sheet.value_format) }}</td>
+            {% else %}
+              <td class="{{ cell_class }}">{{ row.description }}</td>
+            {% endif %}
+          {% endfor %}
+          <td class="in-use">{% if active %}<span class="pill">Applied</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="sheet-note">Lookups use exact matching. Rows marked <span class="pill">Applied</span> are used by the current quote.
+  Reference data is maintained in <code class="formula">rateriq/data/reference_tables.json</code>.</p>
+{% endblock %}
