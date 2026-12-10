@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% block content %}
+{{ m.legend(["calc", "error"]) }}
+<p class="sheet-note">Each scenario changes a single rating input and re-runs the full book and experience rating chain from the current
+  Risk Input and Claims History - no arbitrary adjustments are made to the final premium. Scenarios are independent of each other;
+  differences are measured against the Base Case quoted premium.</p>
+<div class="table-wrap">
+  <table class="xl scenario-grid" data-sortable>
+    <thead>
+      <tr class="col-headers">
+        <th class="rownum">#</th><th>Scenario</th><th>Re-rated</th><th>Change Applied</th>
+        <th>Book Claims</th><th>Experience Claims</th><th>Blended Claims</th><th>Technical Premium</th>
+        <th>Quoted Premium</th><th>Premium Difference</th><th>% Difference</th><th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in wb.scenarios %}
+        {% set direction = "up" if s.premium_difference > 0.005 else ("down" if s.premium_difference < -0.005 else "") %}
+        <tr class="{{ 'base-row' if s.key == 'base' }}">
+          <th class="rownum">{{ loop.index }}</th>
+          <td class="wrap scenario-name"><strong>{{ s.name }}</strong></td>
+          <td>{{ s.component }}</td>
+          <td class="note wrap">{{ s.change }}</td>
+          <td class="calc num{{ ' err' if s.book_expected_claims is none }}" data-sort="{{ s.book_expected_claims or 0 }}">{{ m.val(s.book_expected_claims, "gbp") }}</td>
+          <td class="calc num" data-sort="{{ s.experience_expected_claims }}">{{ s.experience_expected_claims|fmt("gbp") }}</td>
+          <td class="calc num{{ ' err' if s.blended_expected_claims is none }}" data-sort="{{ s.blended_expected_claims or 0 }}">{{ m.val(s.blended_expected_claims, "gbp") }}</td>
+          <td class="calc num" data-sort="{{ s.technical_premium }}">{{ s.technical_premium|fmt("gbp2") }}</td>
+          <td class="calc num strong" data-sort="{{ s.quoted_premium }}">{{ s.quoted_premium|fmt("gbp2") }}</td>
+          <td class="calc num {{ direction }}" data-sort="{{ s.premium_difference }}">{{ s.premium_difference|fmt("signed_gbp") }}</td>
+          <td class="calc num {{ direction }}" data-sort="{{ s.percentage_difference }}">{{ s.percentage_difference|fmt("signed_pct") }}</td>
+          <td>{% if s.is_valid %}<span class="pill ok">Valid</span>{% else %}<span class="pill error">Invalid</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="sheet-note"><span class="up">Red</span> scenarios increase the premium; <span class="down">green</span> scenarios reduce it.
+  Click a column heading to sort.</p>
+{% endblock %}

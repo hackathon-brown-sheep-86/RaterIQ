@@ -1,0 +1,8 @@
+<div data-live="form-errors">
+  {% if form_errors %}
+    <div class="alert alert-error" role="alert">
+      <strong>These entries could not be read, so the sheet was not saved:</strong>
+      <ul>{% for message in form_errors.values() %}<li>{{ message }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+</div>

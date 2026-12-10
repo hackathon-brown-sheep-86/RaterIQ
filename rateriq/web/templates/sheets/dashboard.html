@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% set p = wb.pricing %}
+{% block content %}
+{% if not p.quote_valid %}
+  <div class="alert alert-error"><strong>Quote invalid.</strong> {{ wb.validation.error_count }} validation check(s) failed -
+    <a href="/sheets/risk-input#validation">review the validation checks</a> before issuing the quotation.</div>
+{% endif %}
+<div class="kpis">
+  <div class="kpi">
+    <div class="kpi-label">Customer Name</div>
+    <div class="kpi-value text">{{ risk.customer_name or "—" }}</div>
+    <div class="kpi-sub">{{ risk.policy_reference }}{% if trade %} · {{ trade.key }} {{ trade.description }}{% endif %}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Annual Turnover</div>
+    <div class="kpi-value">{{ (risk.annual_turnover or 0)|fmt("gbp") }}</div>
+    <div class="kpi-sub">Rating year {{ risk.rating_year|fmt("year") }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Book Expected Claims Cost</div>
+    <div class="kpi-value">{{ m.val(p.book_expected_claims, "gbp") }}</div>
+    <div class="kpi-sub">{{ p.book_credibility|fmt("pct") }} credibility weight</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Experience Expected Claims Cost</div>
+    <div class="kpi-value">{{ p.experience_expected_claims|fmt("gbp") }}</div>
+    <div class="kpi-sub">{{ p.experience_credibility|fmt("pct") }} credibility weight</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Blended Expected Claims Cost</div>
+    <div class="kpi-value">{{ m.val(p.blended_expected_claims, "gbp") }}</div>
+    <div class="kpi-sub">Credibility-weighted</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Technical Premium</div>
+    <div class="kpi-value">{{ p.technical_premium|fmt("gbp2") }}</div>
+    <div class="kpi-sub">Expenses {{ p.expense_ratio|fmt("pct") }} · profit {{ p.profit_ratio|fmt("pct") }}</div>
+  </div>
+  <div class="kpi highlight{{ ' invalid' if not p.quote_valid }}">
+    <div class="kpi-label">Final Quoted Premium</div>
+    <div class="kpi-value">{{ p.final_quoted_premium|fmt("gbp2") }}</div>
+    <div class="kpi-sub">{{ "VALID" if p.quote_valid else "INVALID – not for issue" }} · UW adj. {{ p.underwriter_adjustment|fmt("signed_pct") }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Expected Loss Ratio</div>
+    <div class="kpi-value">{{ p.expected_loss_ratio|fmt("pct") }}</div>
+    <div class="kpi-sub">Premium rate {{ p.premium_rate|fmt("rate") }} per £1,000</div>
+  </div>
+</div>
+
+<div class="charts">
+  <figure class="card chart-card" data-chart="book-vs-experience">
+    <figcaption>Book Rating vs Experience Rating <small>expected claims cost</small></figcaption>
+    <div class="chart-box"><canvas role="img" aria-label="Book versus experience expected claims"></canvas></div>
+  </figure>
+  <figure class="card chart-card" data-chart="claims-trend">
+    <figcaption>Historical Claims Trend <small>incurred vs adjusted ultimate, loss rate per £1,000</small></figcaption>
+    <div class="chart-box"><canvas role="img" aria-label="Historical claims trend by policy year"></canvas></div>
+  </figure>
+  <figure class="card chart-card" data-chart="scenarios">
+    <figcaption>Scenario Premium Comparison <small>quoted premium by scenario</small></figcaption>
+    <div class="chart-box"><canvas role="img" aria-label="Quoted premium by scenario"></canvas></div>
+  </figure>
+  <figure class="card chart-card" data-chart="components">
+    <figcaption>Premium Component Breakdown <small>build-up to the final quoted premium</small></figcaption>
+    <div class="chart-box"><canvas role="img" aria-label="Premium component waterfall"></canvas></div>
+  </figure>
+</div>
+<script type="application/json" id="dashboard-data">{{ charts|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" defer></script>
+<script src="/static/js/dashboard.js" defer></script>
+{% endblock %}

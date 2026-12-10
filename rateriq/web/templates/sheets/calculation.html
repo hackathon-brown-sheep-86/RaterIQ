@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% block content %}
+{{ m.legend(["calc", "error"]) }}
+<div class="split{{ ' no-side' if sheet.slug != 'pricing-engine' }}">
+  <div class="split-main">
+    <div class="table-wrap">
+      <table class="xl calc-grid">
+        <thead>
+          <tr class="col-letters"><th class="rownum"></th><th>A</th><th>B</th><th>C</th><th>Formula</th></tr>
+          <tr class="col-headers"><th class="rownum"></th><th>Item</th><th>Value</th><th>Driver</th><th>Excel equivalent</th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% if row.style == "section" %}
+              <tr class="section-row"><th class="rownum">{{ row.row }}</th><td colspan="4">{{ row.label }}</td></tr>
+            {% else %}
+              {% if row.style == "status" %}
+                {% set value_class = "status-ok" if wb.pricing.quote_valid else "err" %}
+              {% else %}
+                {% set value_class = "err" if row.value is none else "" %}
+              {% endif %}
+              <tr class="{{ 'result-row' if row.style == 'result' }}">
+                <th class="rownum">{{ row.row }}</th>
+                <td class="label">{{ row.label }}</td>
+                <td class="calc num {{ value_class }}">{{ m.val(row.value, row.fmt) }}</td>
+                <td class="note">{{ row.driver }}</td>
+                <td><code class="formula">{{ row.formula }}</code></td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if sheet.slug == "pricing-engine" and not wb.pricing.quote_valid %}
+      <div class="alert alert-error">The final quoted premium is <strong>not valid</strong> until every validation check passes.</div>
+    {% endif %}
+  </div>
+  {% if sheet.slug == "pricing-engine" %}
+    <aside class="side-panel">
+      {% include "partials/validation.html" %}
+    </aside>
+  {% endif %}
+</div>
+{% endblock %}

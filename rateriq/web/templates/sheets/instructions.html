@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% block content %}
+<div class="intro-grid">
+  <section class="card">
+    <h2>Purpose</h2>
+    <p>{{ app_name }} is a Python web replica of the <strong>{{ workbook_name }}.xlsx</strong> Public Liability pricing rater.
+      It combines rating tables, underwriting inputs, historical claims, claims adjustment, experience rating, book rating,
+      technical premium calculation, scenario analysis and a final quotation. Every worksheet recalculates whenever an input changes.</p>
+    <p class="disclaimer">All rates and claims are synthetic. This model is for demonstration only and must not be treated as an
+      actuarially approved pricing tool.</p>
+  </section>
+  <section class="card">
+    <h2>Quick start</h2>
+    <ol class="steps">
+      <li>Enter the risk on <a href="/sheets/risk-input">Risk Input</a> - blue cells are editable and save automatically.</li>
+      <li>Review or edit five years of claims on <a href="/sheets/claims-history">Claims History</a>.</li>
+      <li>Follow the calculation through <a href="/sheets/claims-adjustment">Claims Adjustment</a>,
+        <a href="/sheets/experience-rating">Experience Rating</a>, <a href="/sheets/book-rating">Book Rating</a> and the
+        <a href="/sheets/pricing-engine">Pricing Engine</a>.</li>
+      <li>Compare what-ifs on <a href="/sheets/scenario-analysis">Scenario Analysis</a> and the <a href="/sheets/dashboard">Dashboard</a>.</li>
+      <li>Issue the <a href="/sheets/quote-summary">Quote Summary</a> once every validation check passes.</li>
+    </ol>
+    <div class="button-row">
+      <a class="btn btn-primary" href="/sheets/risk-input">Start at Risk Input</a>
+      <a class="btn" href="/sheets/dashboard">Open Dashboard</a>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Colour conventions</h2>
+    <ul class="colour-key">
+      {% for kind, label in legend_labels.items() %}<li><span class="lg lg-{{ kind }}">{{ label }}</span></li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Rating method</h2>
+    <dl class="method">
+      <dt>Book expected claims</dt><dd>Trade base rate × territory × limit × deductible × risk factors × turnover ÷ 1,000</dd>
+      <dt>Experience expected claims</dt><dd>Adjusted loss rate (inflated, developed claims ÷ historical turnover × 1,000) × turnover ÷ 1,000</dd>
+      <dt>Blended expected claims</dt><dd>Book × book credibility + experience × experience credibility</dd>
+      <dt>Technical premium</dt><dd>Blended claims ÷ (1 − expense ratio − profit ratio)</dd>
+      <dt>Final quoted premium</dt><dd>Technical premium × (1 + underwriter adjustment) - valid only when all checks pass</dd>
+    </dl>
+  </section>
+</div>
+
+<h2 class="section-heading">Calculation flow</h2>
+<ol class="flow">
+  <li class="flow-input">Risk Input</li>
+  <li class="flow-ref">Rating Tables</li>
+  <li class="flow-calc">Book Rating</li>
+  <li class="flow-input">Claims History</li>
+  <li class="flow-assume">Inflation &amp; Development</li>
+  <li class="flow-calc">Claims Adjustment</li>
+  <li class="flow-calc">Experience Rating</li>
+  <li class="flow-calc">Pricing Engine</li>
+  <li class="flow-out">Scenarios · Dashboard · Quote</li>
+</ol>
+
+<h2 class="section-heading">Worksheet map</h2>
+<div class="table-wrap">
+  <table class="xl sheet-map">
+    <thead><tr class="col-headers"><th class="rownum">#</th><th>Worksheet</th><th>Type</th><th>Purpose</th></tr></thead>
+    <tbody>
+      {% for s in sheets %}
+        <tr>
+          <th class="rownum">{{ s.number }}</th>
+          <td><a href="{{ s.url }}">{{ s.title }}</a></td>
+          <td><span class="pill kind-{{ s.kind }}">{{ kind_labels[s.kind] }}</span></td>
+          <td class="wrap">{{ s.summary }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="sheet-note">A JSON rating API is available at <a href="/docs">/docs</a> (<code class="formula">POST /api/rate</code>).</p>
+{% endblock %}

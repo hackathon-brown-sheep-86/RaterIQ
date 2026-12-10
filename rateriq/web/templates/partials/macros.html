@@ -1,0 +1,41 @@
+{# Shared rendering macros. Values of None are Excel errors and render as a red #N/A. #}
+
+{% macro val(value, kind) -%}
+  {%- if value is none -%}<span class="xl-error" title="Lookup value not found in the reference table">#N/A</span>
+  {%- else -%}{{ value|fmt(kind) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro legend(kinds) -%}
+<div class="legend" aria-label="Colour key">
+  {%- for kind in kinds %}<span class="lg lg-{{ kind }}">{{ legend_labels[kind] }}</span>{% endfor -%}
+</div>
+{%- endmacro %}
+
+{% macro field(f, value, options) -%}
+  {%- set id = "f-" ~ f.name -%}
+  {%- if f.kind in ("choice", "money_choice") -%}
+    <select id="{{ id }}" name="{{ f.name }}">
+      {%- for o in options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor -%}
+    </select>
+  {%- elif f.kind == "date" -%}
+    <input id="{{ id }}" name="{{ f.name }}" type="date" value="{{ value }}">
+  {%- elif f.kind == "money" -%}
+    <span class="affix-wrap"><span class="affix">£</span><input id="{{ id }}" name="{{ f.name }}" type="number" step="any" inputmode="decimal" value="{{ value }}"></span>
+  {%- elif f.kind == "percent" -%}
+    <span class="affix-wrap"><input id="{{ id }}" name="{{ f.name }}" type="number" step="any" inputmode="decimal" value="{{ value }}"><span class="affix">%</span></span>
+  {%- elif f.kind in ("integer", "year") -%}
+    <input id="{{ id }}" name="{{ f.name }}" type="number" step="1" inputmode="numeric" value="{{ value }}">
+  {%- else -%}
+    <input id="{{ id }}" name="{{ f.name }}" type="text" maxlength="120" value="{{ value }}">
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro cell_input(name, value, kind, label) -%}
+  <input name="{{ name }}" type="number" step="{{ '1' if kind in ('integer', 'year') else 'any' }}"
+         inputmode="{{ 'numeric' if kind in ('integer', 'year') else 'decimal' }}" value="{{ value }}" aria-label="{{ label }}">
+{%- endmacro %}
+
+{% macro status_chip(valid, error_count) -%}
+  {%- if valid -%}<span class="status-chip ok">✔ Valid quote</span>
+  {%- else -%}<span class="status-chip error">✖ Invalid · {{ error_count }} error{{ "s" if error_count != 1 }}</span>{%- endif -%}
+{%- endmacro %}
