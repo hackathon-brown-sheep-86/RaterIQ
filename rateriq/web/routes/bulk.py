@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from pathlib import PurePath
+from pathlib import Path, PurePath
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -38,6 +38,7 @@ router = APIRouter(include_in_schema=False)
 
 BULK_URL = "/bulk"
 SAMPLE_FILE = DATA_DIR / "sample_bulk_policies.csv"
+SAMPLE_50_FILE = DATA_DIR / "sample_bulk_policies_50.csv"  # for testing uploads by hand: has deliberate mistakes
 BULK_PAGE = Sheet(
     0, "bulk", "Bulk Rating", "bulk", "bulk.html",
     "Upload a CSV of policies to rate them all at once, then open any policy in the 17 worksheets.",
@@ -171,9 +172,19 @@ def download_template() -> Response:
     return _download(template_csv(), "rateriq_bulk_template.csv", "text/csv")
 
 
+def _download_data_file(path: Path) -> Response:
+    # utf-8-sig drops a byte-order mark saved in the file; _download adds exactly one.
+    return _download(path.read_bytes().decode("utf-8-sig"), path.name, "text/csv")
+
+
 @router.get(f"{BULK_URL}/sample.csv")
 def download_sample() -> Response:
-    return _download(SAMPLE_FILE.read_bytes().decode("utf-8"), SAMPLE_FILE.name, "text/csv")
+    return _download_data_file(SAMPLE_FILE)
+
+
+@router.get(f"{BULK_URL}/sample-50.csv")
+def download_sample_50() -> Response:
+    return _download_data_file(SAMPLE_50_FILE)
 
 
 @router.get(f"{BULK_URL}/results.csv")

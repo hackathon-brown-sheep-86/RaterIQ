@@ -41,7 +41,8 @@ rateriq/
 ├── data/                  # synthetic data + loaders
 │   ├── reference_tables.json   # tblTradeRates, tblTerritoryFactors, ... tblDevelopmentFactors
 │   ├── claims_history.json     # 2022-2026 claims for the demo case
-│   └── sample_bulk_policies.csv  # 20 synthetic policies for bulk rating
+│   ├── sample_bulk_policies.csv  # 20 synthetic policies for bulk rating
+│   └── sample_bulk_policies_50.csv  # 50 policies with deliberate mistakes, for testing an upload by hand
 ├── models/
 │   ├── inputs.py          # RiskInput (Risk Input sheet), ClaimYear, WorkbookInputs - Pydantic
 │   ├── reference.py       # RatingTable (exact-match lookups), ReferenceData
@@ -160,6 +161,21 @@ Values are read as follows:
 
 - **PL-2027-119 (Corvid Engineering)** has trade code `T016`, which isn't in `tblTradeRates`. Change it to `T014` (Engineering Services) on Risk Input.
 - **PL-2027-120 (Bluebell Events)** has 2025 large claims of £81,500, more than that year's incurred claims of £25,800. It is a typo for £18,500; correct it on Claims History.
+
+**50-policy test file.** **Download 50-policy test file** on the Bulk Rating page saves [sample_bulk_policies_50.csv](rateriq/data/sample_bulk_policies_50.csv), for trying an upload by hand. It holds 50 synthetic policies, PL-2027-201 to PL-2027-250, covering every trade, limit, coverage territory and risk quality. They have 2 to 5 claims years, with some large claims and claim-free years, and one account is claim-free throughout. A few rows use the alternative formats (`dd/mm/yyyy` dates, `£` amounts with commas, percentages as fractions), which are read the same way as the template's. On upload, 48 rows are rated: 42 valid quotes totalling £6,582,950, and 6 invalid ones. Two rows can't be read. Each of these eight rows has one deliberate mistake:
+
+| Policy | Mistake | Fix |
+|---|---|---|
+| PL-2027-207 | Trade code `T80` | `T008` (Warehousing), on Risk Input |
+| PL-2027-213 | Expense ratio `25` without `%`, read as 2,500% | 25%, on Risk Input |
+| PL-2027-222 | Policy end date 31/05/2026, before the start date | 31/05/2028, on Risk Input |
+| PL-2027-226 | Customer name left blank | Elmstead Home Care Ltd, on Risk Input |
+| PL-2027-231 | Underwriter adjustment 65%, outside ±50% | 6.5%, on Risk Input |
+| PL-2027-238 | 2024 large claims £420,000, more than that year's incurred claims | £42,000, on Claims History |
+| PL-2027-217 (row 18) | Start date 31/04/2027 doesn't exist, so the row isn't rated | 30/04/2027 in the CSV, then upload again |
+| PL-2027-244 (row 45) | Annual turnover `TBC`, so the row isn't rated | 32700000 in the CSV, then upload again |
+
+After the six fixes in RaterIQ, all 48 rated policies are valid quotes, totalling £7,222,602.
 
 Like single quotes, batches are held per browser session in server memory and are lost when the server restarts. Browser tabs in the same session share the batch and the open policy, but each page saves to the quote or policy it shows. A page left open in another tab therefore never changes a different policy. If a page's batch has since been replaced or cleared, its changes are refused with a notice to reload. The server keeps batches for the 50 most recently active sessions (`SESSION_MAX_BATCHES` in `config.py`).
 

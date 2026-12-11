@@ -56,6 +56,19 @@ def test_sample_file_has_20_policies_with_two_deliberate_errors(reference):
     assert {len(p.inputs.claims_history) for p in parsed.policies} == {3, 5}  # new business has 3 years
 
 
+def test_50_policy_test_file_downloads_with_the_mistakes_listed_in_the_readme(client, reference):
+    content = client.get("/bulk/sample-50.csv").content
+    assert content.startswith(b"\xef\xbb\xbf") and not content[3:].startswith(b"\xef\xbb\xbf")  # one byte-order mark
+    parsed = parse_policies_csv(content)
+    assert [(error.row, error.reference) for error in parsed.rejected] == [(18, "PL-2027-217"), (45, "PL-2027-244")]
+    results = {p.inputs.risk_input.policy_reference: rate(p.inputs, reference) for p in parsed.policies}
+    invalid = {ref: [c.code for c in r.validation.errors] for ref, r in results.items() if not r.pricing.quote_valid}
+    assert (len(results), invalid) == (48, {
+        "PL-2027-207": ["trade_code"], "PL-2027-213": ["loadings"], "PL-2027-222": ["policy_period"],
+        "PL-2027-226": ["customer_name"], "PL-2027-231": ["underwriter_adjustment"], "PL-2027-238": ["large_claims"],
+    })
+
+
 def test_template_reads_back_as_the_demo_case():
     (policy,) = parse_policies_csv(template_csv().encode()).policies
     assert policy.inputs == WorkbookInputs()
