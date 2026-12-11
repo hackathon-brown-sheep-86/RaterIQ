@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% set format_hints = {
+  "text": "text", "choice": "value from the rating table or list", "money": "amount in £",
+  "money_choice": "amount from the rating table", "integer": "whole number", "percent": "22% or 0.22",
+  "year": "year, e.g. 2027", "date": "2027-01-01 or 01/01/2027"} %}
+{% block title %}Bulk Rating{% endblock %}
+{% block sheet_title %}
+  <div class="sheet-kicker">Bulk rating · up to {{ "{:,}".format(limits.policies) }} policies per CSV file</div>
+  <h1>{{ sheet.title }}</h1>
+  <p>{{ sheet.summary }}</p>
+{% endblock %}
+{% block header_status %}
+  <div class="header-quote">
+    {% if batch %}
+      <span class="header-meta">{{ batch.filename }} · {{ portfolio.policies }} policies</span>
+      <span class="status-chip ok">✔ {{ portfolio.valid }} valid</span>
+      {% if portfolio.invalid %}<span class="status-chip error">✖ {{ portfolio.invalid }} invalid</span>{% endif %}
+      <span class="header-premium">Batch premium <strong>{{ portfolio.final_quoted_premium|fmt("gbp") }}</strong></span>
+    {% else %}
+      <span class="header-meta">No batch loaded</span>
+    {% endif %}
+  </div>
+{% endblock %}
+{% block reset_action %}{% endblock %}
+{# The results table highlights the open policy, so the worksheet navigator bar is not needed here. #}
+{% block body_class %}{% endblock %}
+{% block batch_bar %}{% endblock %}
+{% block content %}
+<div class="bulk-intro">
+  <section class="card upload-card">
+    <h2>Upload policies</h2>
+    {% if upload_errors %}
+      <div class="alert alert-error" role="alert">
+        <strong>The file was not loaded{% if batch %}; the batch below is unchanged{% endif %}:</strong>
+        <ul>{% for message in upload_errors %}<li>{{ message }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <form method="post" action="/bulk/upload" enctype="multipart/form-data" class="upload-form">
+      <input type="file" name="file" accept=".csv,text/csv" required aria-label="CSV file of policies">
+      <button class="btn btn-primary" type="submit">Upload and rate</button>
+    </form>
+    <p class="sheet-note">Every policy is rated with the same book and experience rating and the same 24 validation checks
+      as the single rater. A new upload replaces the current batch.</p>
+    <div class="button-row">
+      <a class="btn" href="/bulk/template.csv" download>Download CSV template</a>
+      <a class="btn" href="/bulk/sample.csv" download>Download 20-policy sample</a>
+      <form method="post" action="/bulk/sample"><button class="btn" type="submit">Try the sample now</button></form>
+      <a class="btn" href="/bulk/sample-50.csv" download
+         title="50 synthetic policies with 8 deliberate mistakes to find and fix - for testing an upload">Download 50-policy test file</a>
+    </div>
+  </section>
+  <section class="card format-card">
+    <h2>CSV format</h2>
+    <ul class="format-list">
+      <li><strong>One row per policy</strong> under a header row. Use the template's column names or the worksheet labels
+        (e.g. <code class="formula">annual_turnover</code> or <code class="formula">Annual Turnover</code>), in any order.
+        Other columns are ignored.</li>
+      <li><strong>Claims history</strong>: column groups <code class="formula">claims_1_policy_year</code> …
+        <code class="formula">claims_1_annual_turnover</code>, then <code class="formula">claims_2_…</code>, up to
+        {{ limits.claim_years }} years. Leave a whole group blank when a policy has fewer years.</li>
+      <li><strong>Values</strong>: percentages as <code class="formula">22%</code> or <code class="formula">0.22</code>; dates as
+        <code class="formula">2027-01-01</code> or <code class="formula">01/01/2027</code>; amounts may include £ and thousands
+        commas, with a full stop for decimals.</li>
+      <li><strong>Limits</strong>: {{ "{:,}".format(limits.policies) }} policies and {{ limits.megabytes }} MB per file. A row with an
+        unreadable value is listed with the reason and not rated; every other row is rated.</li>
+    </ul>
+    <details>
+      <summary>All {{ risk_fields|length }} Risk Input columns and the {{ claim_fields|length }} columns of each claims year</summary>
+      <table class="mini-table">
+        <thead><tr><th>Column</th><th>Risk Input field</th><th>Format</th></tr></thead>
+        <tbody>
+          {% for spec in risk_fields %}
+            <tr><td><code class="formula">{{ spec.name }}</code></td><td>B{{ spec.row }} {{ spec.label }}</td><td>{{ format_hints[spec.kind] }}</td></tr>
+          {% endfor %}
+          {% for name, label, kind in claim_fields %}
+            <tr><td><code class="formula">claims_N_{{ name }}</code></td><td>Claims History · {{ label }}</td><td>{{ format_hints[kind] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </section>
+</div>
+
+{% if batch %}
+<section id="results" class="bulk-results">
+  <div class="bulk-results-head">
+    <div>
+      <h2>{{ batch.filename }}</h2>
+      <p class="sheet-note">Uploaded {{ batch.uploaded_at.strftime("%d/%m/%Y %H:%M") }} UTC · {{ portfolio.policies }} policies rated
+        {%- if portfolio.not_rated %} · {{ portfolio.not_rated }} rows not rated{% endif %}
+        {%- if portfolio.edited %} · {{ portfolio.edited }} edited in RaterIQ{% endif %}</p>
+    </div>
+    <div class="button-row">
+      <a class="btn btn-primary" href="/sheets/dashboard?view=portfolio">Portfolio dashboard</a>
+      <a class="btn" href="/bulk/results.csv" download>Results CSV</a>
+      <a class="btn" href="/bulk/results.xlsx" download>Results Excel</a>
+      {% if portfolio.edited %}
+        <form method="post" action="/bulk/revert" data-confirm="Undo every edit and restore the uploaded values?">
+          <input type="hidden" name="batch" value="{{ batch.id }}">
+          <button class="btn" type="submit">Revert all edits</button>
+        </form>
+      {% endif %}
+      <form method="post" action="/bulk/clear" data-confirm="Remove this batch from your session?">
+        <input type="hidden" name="batch" value="{{ batch.id }}">
+        <button class="btn" type="submit">Clear batch</button>
+      </form>
+    </div>
+  </div>
+
+  {% for warning in batch.warnings %}<div class="alert alert-warn">{{ warning }}</div>{% endfor %}
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Policies rated</div>
+      <div class="kpi-value">{{ portfolio.policies }}</div>
+      <div class="kpi-sub">{% if portfolio.not_rated %}{{ portfolio.not_rated }} rows not rated{% else %}Every row was read{% endif %}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Valid quotes</div>
+      <div class="kpi-value">{{ portfolio.valid }}</div>
+      <div class="kpi-sub">{% if portfolio.invalid %}{{ portfolio.invalid }} invalid - open them to fix{% else %}All quotes valid{% endif %}</div>
+    </div>
+    <div class="kpi highlight{{ ' invalid' if portfolio.invalid }}">
+      <div class="kpi-label">Final Quoted Premium</div>
+      <div class="kpi-value">{{ portfolio.final_quoted_premium|fmt("gbp") }}</div>
+      <div class="kpi-sub">Valid quotes · average {{ portfolio.average_premium|fmt("gbp") }}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Expected Loss Ratio</div>
+      <div class="kpi-value">{{ portfolio.expected_loss_ratio|fmt("pct") }}</div>
+      <div class="kpi-sub">Premium rate {{ portfolio.premium_rate|fmt("rate") }} per £1,000</div>
+    </div>
+  </div>
+
+  <p class="sheet-note">Open a policy to see it in all 17 worksheets. Valid quotes open on the Dashboard, invalid ones on Risk Input
+    to fix. Edits on Risk Input and Claims History are saved to the batch and reflected here and in the downloads.</p>
+  <div class="table-wrap">
+    <table class="xl results-grid freeze-first" data-filter data-sortable>
+      <thead>
+        <tr class="col-headers">
+          <th class="rownum" title="Row in the uploaded file">Row</th>
+          <th>Policy</th><th>Customer</th><th>Status</th><th>Final Premium</th><th>Loss Ratio</th>
+          <th>Trade</th><th>Coverage Territory</th><th>Turnover</th><th>Limit</th><th>Deductible</th><th>Risk Quality</th>
+          <th>Book Claims</th><th>Experience Claims</th><th>Blended Claims</th><th>Technical Premium</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          {% set p = row.result.pricing %}
+          <tr class="{{ 'is-active' if viewing_batch and batch_index == row.index }}">
+            <th class="rownum">{{ row.policy.row }}</th>
+            <td class="policy-cell" data-sort="{{ row.risk.policy_reference }}">
+              <div class="policy-cell-inner">
+                <span><strong>{{ row.risk.policy_reference or "—" }}</strong>{% if row.policy.edited %} <span class="pill" title="Edited in RaterIQ">Edited</span>{% endif %}</span>
+                <form method="post" action="/bulk/open">
+                  <input type="hidden" name="batch" value="{{ batch.id }}">
+                  <button class="btn btn-small{{ ' btn-primary' if not row.valid }}" name="policy" value="{{ row.index }}"
+                          title="{{ 'Open this policy' if row.valid else 'Fix this policy' }} in the worksheets">{{ "Open" if row.valid else "Fix" }}</button>
+                </form>
+              </div>
+            </td>
+            <td class="wrap">{{ row.risk.customer_name or "—" }}</td>
+            <td class="status-cell" data-sort="{{ 1 if row.valid else 0 }}">
+              {% if row.valid %}
+                <span class="pill ok">VALID</span>
+              {% else %}
+                <span class="pill error" title="{{ row.messages|join('\n') }}">INVALID · {{ row.result.validation.error_count }}</span>
+                <small class="issue">{{ row.messages|first }}</small>
+              {% endif %}
+            </td>
+            <td class="calc num strong" data-sort="{{ p.final_quoted_premium }}">{{ p.final_quoted_premium|fmt("gbp2") }}</td>
+            <td class="calc num" data-sort="{{ p.expected_loss_ratio }}">{{ p.expected_loss_ratio|fmt("pct") }}</td>
+            <td>{{ row.risk.trade_code or "—" }}{% if row.trade %} <small>{{ row.trade.description }}</small>{% endif %}</td>
+            <td>{{ row.risk.coverage_territory or "—" }}</td>
+            <td class="num" data-sort="{{ row.risk.annual_turnover or 0 }}">{{ m.val(row.risk.annual_turnover, "gbp") }}</td>
+            <td class="num" data-sort="{{ row.risk.limit_of_indemnity or 0 }}">{{ m.val(row.risk.limit_of_indemnity, "gbp") }}</td>
+            <td class="num" data-sort="{{ row.risk.deductible or 0 }}">{{ m.val(row.risk.deductible, "gbp") }}</td>
+            <td>{{ row.risk.risk_quality or "—" }}</td>
+            <td class="calc num{{ ' err' if p.book_expected_claims is none }}" data-sort="{{ p.book_expected_claims or 0 }}">{{ m.val(p.book_expected_claims, "gbp") }}</td>
+            <td class="calc num" data-sort="{{ p.experience_expected_claims }}">{{ p.experience_expected_claims|fmt("gbp") }}</td>
+            <td class="calc num{{ ' err' if p.blended_expected_claims is none }}" data-sort="{{ p.blended_expected_claims or 0 }}">{{ m.val(p.blended_expected_claims, "gbp") }}</td>
+            <td class="calc num" data-sort="{{ p.technical_premium }}">{{ p.technical_premium|fmt("gbp2") }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if batch.rejected %}
+    <h2 class="section-heading">Rows not rated ({{ batch.rejected|length }})</h2>
+    <p class="sheet-note">These rows contain values that could not be read. Correct them in the CSV and upload it again.</p>
+    <div class="table-wrap">
+      <table class="xl">
+        <thead><tr class="col-headers"><th class="rownum">Row</th><th>Reference</th><th>Problems</th></tr></thead>
+        <tbody>
+          {% for error in batch.rejected %}
+            <tr><th class="rownum">{{ error.row }}</th><td>{{ error.reference or "—" }}</td>
+              <td class="wrap err-text">{% for message in error.messages %}{{ message }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% else %}
+<section class="card empty-state">
+  <h2>No batch loaded</h2>
+  <ol class="steps">
+    <li>Download the CSV template (or the 20-policy sample) and add one row per policy.</li>
+    <li>Upload it above. Every policy is rated at once and listed with its premium and quote status.</li>
+    <li>Open any policy to see it in the 17 worksheets, move through the batch with ◀ ▶, and fix invalid quotes.</li>
+    <li>See the totals on the Portfolio dashboard and download the results as CSV or Excel.</li>
+  </ol>
+</section>
+{% endif %}
+{% endblock %}

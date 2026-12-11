@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ sheet.number }}. {{ sheet.title }} · {{ app_name }}</title>
+  <title>{% block title %}{{ sheet.number }}. {{ sheet.title }}{% endblock %} · {{ app_name }}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f2a44'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='15' font-weight='700' fill='white' text-anchor='middle'%3EIQ%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/css/rateriq.css">
   {% block head %}{% endblock %}
 </head>
-<body class="sheet-{{ sheet.slug }}">
+<body class="sheet-{{ sheet.slug }}{% block body_class %}{% if viewing_batch %} viewing-batch{% endif %}{% endblock %}">
   <header class="app-header">
     <a class="brand" href="/sheets/dashboard" title="Open the dashboard">
       <span class="brand-mark" aria-hidden="true">IQ</span>
@@ -17,21 +17,41 @@
         <span class="brand-sub">{{ workbook_title }} · Public Liability</span>
       </span>
     </a>
-    {% include "partials/header_status.html" %}
-    <form class="header-actions" method="post" action="/workbook/reset"
-          data-confirm="Reset the Risk Input and Claims History to the demo defaults?">
-      <input type="hidden" name="next" value="{{ sheet.url }}">
-      <button class="btn btn-light" type="submit">Reset inputs</button>
-    </form>
+    {% block header_status %}{% include "partials/header_status.html" %}{% endblock %}
+    <div class="header-actions">
+      <a class="btn btn-light{% if sheet.slug == 'bulk' %} active{% endif %}" href="/bulk">Bulk rating
+        {%- if batch %} <span class="count-badge" title="Policies in the uploaded batch">{{ batch.policies|length }}</span>{% endif %}</a>
+      {% block reset_action %}
+        {% if viewing_batch %}
+          <form method="post" action="/workbook/reset"
+                data-confirm="Restore this policy to the values uploaded in {{ batch.filename }}?">
+            <input type="hidden" name="next" value="{{ sheet.url }}">
+            <input type="hidden" name="target" value="{{ target }}">
+            <button class="btn btn-light" type="submit" data-live="revert-policy"{% if not batch_policy.edited %} disabled title="This policy has not been edited"{% endif %}>Revert policy</button>
+          </form>
+        {% else %}
+          <form method="post" action="/workbook/reset"
+                data-confirm="Reset the Risk Input and Claims History to the demo defaults?">
+            <input type="hidden" name="next" value="{{ sheet.url }}">
+            <input type="hidden" name="target" value="{{ target }}">
+            <button class="btn btn-light" type="submit">Reset inputs</button>
+          </form>
+        {% endif %}
+      {% endblock %}
+    </div>
+    {% block batch_bar %}{% if viewing_batch %}{% include "partials/batch_bar.html" %}{% endif %}{% endblock %}
   </header>
 
   <main class="sheet">
     <section class="sheet-title">
-      <div class="sheet-kicker">Worksheet {{ sheet.number }} of {{ sheets|length }} · {{ kind_labels[sheet.kind] }}</div>
-      <h1>{{ sheet.title }}</h1>
-      <p>{{ sheet.summary }}</p>
+      {% block sheet_title %}
+        <div class="sheet-kicker">Worksheet {{ sheet.number }} of {{ sheets|length }} · {{ kind_labels[sheet.kind] }}</div>
+        <h1>{{ sheet.title }}</h1>
+        <p>{{ sheet.summary }}</p>
+      {% endblock %}
     </section>
     <div class="sheet-body">
+      <div data-live="notice">{% if notice %}<div class="alert alert-error" role="alert">{{ notice }}</div>{% endif %}</div>
       {% block content %}{% endblock %}
     </div>
   </main>

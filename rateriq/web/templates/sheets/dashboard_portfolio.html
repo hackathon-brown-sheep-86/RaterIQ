@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+{% set pf = portfolio %}
+{% block title %}2. Dashboard – Portfolio{% endblock %}
+{% block sheet_title %}
+  <div class="sheet-kicker">Worksheet {{ sheet.number }} of {{ sheets|length }} · {{ kind_labels[sheet.kind] }} · Portfolio view</div>
+  <h1>{{ sheet.title }} — Portfolio</h1>
+  <p>The policy dashboard's KPIs and charts, totalled across the {{ pf.valid }} valid quotes in {{ pf.filename }}.
+    Invalid quotes are excluded because their premium cannot be offered.</p>
+{% endblock %}
+{% block content %}
+{% include "partials/dashboard_toggle.html" %}
+{% if pf.invalid %}
+  <div class="alert alert-error"><strong>{{ pf.invalid }} of {{ pf.policies }} quotes are invalid</strong> and are excluded from these
+    totals. <a href="/bulk#results">Review them on the Bulk Rating page</a>, where you can open each one and fix it in the worksheets.</div>
+{% endif %}
+<div class="kpis">
+  <div class="kpi">
+    <div class="kpi-label">Batch</div>
+    <div class="kpi-value text" title="{{ pf.filename }}">{{ pf.filename }}</div>
+    <div class="kpi-sub">{{ pf.policies }} policies rated{% if pf.not_rated %} · {{ pf.not_rated }} rows not rated{% endif %}{% if pf.edited %} · {{ pf.edited }} edited{% endif %}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Annual Turnover</div>
+    <div class="kpi-value">{{ pf.turnover|fmt("gbp") }}</div>
+    <div class="kpi-sub">Across {{ pf.valid }} valid quotes</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Book Expected Claims Cost</div>
+    <div class="kpi-value">{{ pf.book_expected_claims|fmt("gbp") }}</div>
+    <div class="kpi-sub">{{ (1 - pf.average_experience_credibility)|fmt("pct") }} average book credibility</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Experience Expected Claims Cost</div>
+    <div class="kpi-value">{{ pf.experience_expected_claims|fmt("gbp") }}</div>
+    <div class="kpi-sub">{{ pf.average_experience_credibility|fmt("pct") }} average experience credibility</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Blended Expected Claims Cost</div>
+    <div class="kpi-value">{{ pf.blended_expected_claims|fmt("gbp") }}</div>
+    <div class="kpi-sub">Credibility-weighted policy by policy</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Technical Premium</div>
+    <div class="kpi-value">{{ pf.technical_premium|fmt("gbp") }}</div>
+    <div class="kpi-sub">Expenses {{ pf.expenses|fmt("gbp") }} · profit {{ pf.profit|fmt("gbp") }}</div>
+  </div>
+  <div class="kpi highlight{{ ' invalid' if pf.invalid }}">
+    <div class="kpi-label">Final Quoted Premium</div>
+    <div class="kpi-value">{{ pf.final_quoted_premium|fmt("gbp") }}</div>
+    <div class="kpi-sub">{{ pf.valid }} VALID{% if pf.invalid %} · {{ pf.invalid }} INVALID excluded{% endif %} · average {{ pf.average_premium|fmt("gbp") }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Expected Loss Ratio</div>
+    <div class="kpi-value">{{ pf.expected_loss_ratio|fmt("pct") }}</div>
+    <div class="kpi-sub">Premium rate {{ pf.premium_rate|fmt("rate") }} per £1,000</div>
+  </div>
+</div>
+
+<div class="charts">
+  <figure class="card chart-card" data-chart="book-vs-experience">
+    <figcaption>Book Rating vs Experience Rating <small>expected claims cost, summed over valid quotes</small></figcaption>
+    <div class="chart-box"><canvas role="img" aria-label="Portfolio book versus experience expected claims"></canvas></div>
+  </figure>
+  <figure class="card chart-card" data-chart="claims-trend">
+    <figcaption>Historical Claims Trend <small>all policies by policy year, loss rate per £1,000</small></figcaption>
+    <div class="chart-box"><canvas role="img" aria-label="Portfolio claims trend by policy year"></canvas></div>
+  </figure>
+  <figure class="card chart-card" data-chart="scenarios">
+    <figcaption>Scenario Premium Comparison <small>each valid quote re-rated, premiums totalled</small></figcaption>
+    <div class="chart-box"><canvas role="img" aria-label="Portfolio premium by scenario"></canvas></div>
+  </figure>
+  <figure class="card chart-card" data-chart="components">
+    <figcaption>Premium Component Breakdown <small>portfolio build-up to the final quoted premium</small></figcaption>
+    <div class="chart-box"><canvas role="img" aria-label="Portfolio premium component waterfall"></canvas></div>
+  </figure>
+</div>
+
+<div class="portfolio-tables">
+  <section class="card">
+    <h2>Premium by trade <small>valid quotes</small></h2>
+    <table class="mini-table">
+      <thead><tr><th>Trade</th><th class="num">Quotes</th><th class="num">Final premium</th><th class="num">Share</th></tr></thead>
+      <tbody>
+        {% for trade in pf.trades %}
+          <tr>
+            <td>{{ trade.code }}{% if trade.industry %} – {{ trade.industry }}{% endif %}</td>
+            <td class="num">{{ trade.policies }}</td>
+            <td class="num">{{ trade.final_quoted_premium|fmt("gbp") }}</td>
+            <td class="num">{{ (trade.final_quoted_premium / pf.final_quoted_premium if pf.final_quoted_premium else 0)|fmt("pct") }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4">No valid quotes yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card">
+    <h2>Validation issues <small>policies failing each check</small></h2>
+    {% if pf.failures %}
+      <table class="mini-table">
+        <thead><tr><th>Validation check</th><th class="num">Policies</th></tr></thead>
+        <tbody>
+          {% for check, count in pf.failures %}<tr><td>{{ check }}</td><td class="num">{{ count }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      <p class="sheet-note"><a href="/bulk#results">Open the invalid policies</a> to fix them in the worksheets.</p>
+    {% else %}
+      <p class="ok-note">✔ Every quote in the batch passes all validation checks.</p>
+    {% endif %}
+  </section>
+</div>
+<script type="application/json" id="dashboard-data">{{ charts|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" defer></script>
+<script src="/static/js/dashboard.js" defer></script>
+{% endblock %}

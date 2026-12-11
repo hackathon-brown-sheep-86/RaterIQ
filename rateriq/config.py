@@ -34,3 +34,11 @@ LARGE_CLAIMS_INFLATION_KEY = "Large Claims"
 SESSION_COOKIE_NAME = "rateriq_session"
 SESSION_MAX_ENTRIES = 1000
 SESSION_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
+# Sessions that may hold an uploaded bulk batch at once; the least recently used batch is dropped first.
+SESSION_MAX_BATCHES = 50
+
+# Bulk rating (CSV upload): one row per policy with Risk Input columns and claims-year column groups.
+BULK_MAX_POLICIES = 1000
+BULK_MAX_FILE_BYTES = 5 * 1024 * 1024
+BULK_MAX_CLAIM_YEARS = 10
+BULK_TEMPLATE_CLAIM_YEARS = 5

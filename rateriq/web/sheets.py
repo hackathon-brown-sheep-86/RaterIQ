@@ -83,3 +83,8 @@ SHEETS: tuple[Sheet, ...] = (
 )
 
 SHEETS_BY_SLUG: dict[str, Sheet] = {sheet.slug: sheet for sheet in SHEETS}
+
+
+def sheet_url(requested: object, default: str) -> str:
+    """``requested`` if it is a worksheet URL, else ``default`` - keeps redirects inside the app."""
+    return next((sheet.url for sheet in SHEETS if sheet.url == requested), default)

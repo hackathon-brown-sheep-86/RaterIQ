@@ -1,0 +1,39 @@
+{# Shown under the header while a bulk batch policy is open in the worksheets. #}
+{% set count = batch.policies|length %}
+<div class="batch-bar" role="region" aria-label="Bulk batch navigator">
+  <span class="batch-tag">Bulk batch</span>
+  <a class="batch-file" href="/bulk" title="Back to the bulk results">{{ batch.filename }}</a>
+  <div class="batch-nav">
+    <form method="post" action="/bulk/step">
+      <input type="hidden" name="next" value="{{ sheet.url }}">
+      <input type="hidden" name="batch" value="{{ batch.id }}">
+      <button class="btn btn-ghost" name="to" value="{{ batch_index }}" aria-label="Previous policy"
+              {% if batch_index == 0 %}disabled{% endif %}>◀</button>
+    </form>
+    <form method="post" action="/bulk/step" class="batch-jump">
+      <input type="hidden" name="next" value="{{ sheet.url }}">
+      <input type="hidden" name="batch" value="{{ batch.id }}">
+      <label>Policy <input type="number" name="to" value="{{ batch_index + 1 }}" min="1" max="{{ count }}" required
+                           data-autosubmit aria-label="Policy number"> of {{ count }}</label>
+    </form>
+    <form method="post" action="/bulk/step">
+      <input type="hidden" name="next" value="{{ sheet.url }}">
+      <input type="hidden" name="batch" value="{{ batch.id }}">
+      <button class="btn btn-ghost" name="to" value="{{ batch_index + 2 }}" aria-label="Next policy"
+              {% if batch_index == count - 1 %}disabled{% endif %}>▶</button>
+    </form>
+  </div>
+  <span class="batch-policy" data-live="batch-policy">
+    <strong>{{ risk.policy_reference or "(no reference)" }}</strong> · {{ risk.customer_name or "(no customer name)" }}
+    · CSV row {{ batch_policy.row }}
+    {% if batch_policy.edited %}<span class="pill" title="Edited in RaterIQ - Revert policy restores the uploaded values">Edited</span>{% endif %}
+  </span>
+  <span class="batch-links">
+    <a href="/bulk">All results</a>
+    <a href="/sheets/dashboard?view=portfolio">Portfolio dashboard</a>
+    <form method="post" action="/bulk/exit">
+      <input type="hidden" name="next" value="{{ sheet.url }}">
+      <button class="btn btn-ghost" type="submit">Exit to my quote</button>
+    </form>
+  </span>
+</div>

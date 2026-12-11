@@ -27,6 +27,16 @@
     </div>
   </section>
   <section class="card">
+    <h2>Bulk rating</h2>
+    <p>Rate many policies at once: upload a CSV with one row per policy on the <a href="/bulk">Bulk Rating</a> page.
+      Every policy is rated and listed with its premium and quote status. Open any policy to see it in these 17 worksheets,
+      fix invalid quotes, view portfolio totals on the Dashboard and download the results as CSV or Excel.</p>
+    <div class="button-row">
+      <a class="btn" href="/bulk">Open Bulk Rating</a>
+      <a class="btn" href="/bulk/template.csv" download>CSV template</a>
+    </div>
+  </section>
+  <section class="card">
     <h2>Colour conventions</h2>
     <ul class="colour-key">
       {% for kind, label in legend_labels.items() %}<li><span class="lg lg-{{ kind }}">{{ label }}</span></li>{% endfor %}

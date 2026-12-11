@@ -34,6 +34,7 @@ include = ["rateriq*"]
 [tool.setuptools.package-data]
 rateriq = [
     "data/*.json",
+    "data/*.csv",
     "web/templates/*.html",
     "web/templates/**/*.html",
     "web/static/**/*",

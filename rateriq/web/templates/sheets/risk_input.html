@@ -6,6 +6,7 @@
   <div class="split-main">
     {% include "partials/form_errors.html" %}
     <form method="post" action="/sheets/risk-input" data-autosave novalidate>
+      <input type="hidden" name="target" value="{{ target }}">
       <div class="table-wrap">
         <table class="xl form-grid">
           <thead>

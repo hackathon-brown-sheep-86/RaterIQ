@@ -2,6 +2,7 @@
 {% import "partials/macros.html" as m %}
 {% set p = wb.pricing %}
 {% block content %}
+{% include "partials/dashboard_toggle.html" %}
 {% if not p.quote_valid %}
   <div class="alert alert-error"><strong>Quote invalid.</strong> {{ wb.validation.error_count }} validation check(s) failed -
     <a href="/sheets/risk-input#validation">review the validation checks</a> before issuing the quotation.</div>

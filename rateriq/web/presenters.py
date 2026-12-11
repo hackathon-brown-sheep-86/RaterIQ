@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
+from rateriq.bulk.rating import Portfolio
 from rateriq.config import ATTRITIONAL_INFLATION_KEY, LARGE_CLAIMS_INFLATION_KEY
 from rateriq.engine.validation import large_claims_exceed_incurred
 from rateriq.formatting import format_value, number, pct
@@ -17,6 +18,7 @@ from rateriq.web.forms import (
     risk_input_options,
     risk_input_values,
 )
+from rateriq.web.session import SessionState
 from rateriq.web.sheets import Sheet
 
 
@@ -241,11 +243,23 @@ def _r(value: float | None) -> float:
     return round(value or 0.0, 2)
 
 
+def _components(technical: float, expenses: float, profit: float, final: float) -> list[dict[str, object]]:
+    """Waterfall from expected claims through loadings and the underwriter adjustment to the final premium."""
+    claims_component = technical - expenses - profit
+    return [
+        {"label": "Expected Claims", "start": 0, "end": _r(claims_component), "kind": "claims"},
+        {"label": "Expenses", "start": _r(claims_component), "end": _r(claims_component + expenses), "kind": "load"},
+        {"label": "Profit", "start": _r(claims_component + expenses), "end": _r(technical), "kind": "load"},
+        {"label": "Technical Premium", "start": 0, "end": _r(technical), "kind": "total"},
+        {"label": "UW Adjustment", "start": _r(technical), "end": _r(final), "kind": "adjust"},
+        {"label": "Final Premium", "start": 0, "end": _r(final), "kind": "final"},
+    ]
+
+
 def dashboard_charts(wb: RatingResult) -> dict[str, object]:
     p = wb.pricing
     expenses = p.technical_premium * p.expense_ratio
     profit = p.technical_premium * p.profit_ratio
-    claims_component = p.technical_premium - expenses - profit
     rows = wb.claims_adjustment.rows
     return {
         "bookVsExperience": {
@@ -269,15 +283,49 @@ def dashboard_charts(wb: RatingResult) -> dict[str, object]:
             "values": [_r(s.quoted_premium) for s in wb.scenarios],
             "differences": [_r(s.premium_difference) for s in wb.scenarios],
         },
-        "components": [
-            {"label": "Expected Claims", "start": 0, "end": _r(claims_component), "kind": "claims"},
-            {"label": "Expenses", "start": _r(claims_component), "end": _r(claims_component + expenses), "kind": "load"},
-            {"label": "Profit", "start": _r(claims_component + expenses), "end": _r(p.technical_premium), "kind": "load"},
-            {"label": "Technical Premium", "start": 0, "end": _r(p.technical_premium), "kind": "total"},
-            {"label": "UW Adjustment", "start": _r(p.technical_premium), "end": _r(p.final_quoted_premium),
-             "kind": "adjust"},
-            {"label": "Final Premium", "start": 0, "end": _r(p.final_quoted_premium), "kind": "final"},
-        ],
+        "components": _components(p.technical_premium, expenses, profit, p.final_quoted_premium),
+    }
+
+
+def portfolio_charts(portfolio: Portfolio) -> dict[str, object]:
+    """The policy Dashboard's four charts, totalled across the valid quotes of a bulk batch."""
+    book_rate = portfolio.book_expected_claims / portfolio.turnover * 1000 if portfolio.turnover else 0.0
+    return {
+        "bookVsExperience": {
+            "labels": ["Book rating", "Experience rating", "Blended"],
+            "values": [
+                _r(portfolio.book_expected_claims),
+                _r(portfolio.experience_expected_claims),
+                _r(portfolio.blended_expected_claims),
+            ],
+        },
+        "claimsTrend": {
+            "labels": [str(year.policy_year) for year in portfolio.trend],
+            "incurred": [_r(year.incurred) for year in portfolio.trend],
+            "ultimate": [_r(year.ultimate) for year in portfolio.trend],
+            "lossRate": [round(year.loss_rate, 4) for year in portfolio.trend],
+            "bookRate": round(book_rate, 4),
+        },
+        "scenarios": {
+            "keys": [s.key for s in portfolio.scenarios],
+            "labels": [_SCENARIO_CHART_LABELS.get(s.key, s.name) for s in portfolio.scenarios],
+            "values": [_r(s.quoted_premium) for s in portfolio.scenarios],
+            "differences": [_r(s.difference) for s in portfolio.scenarios],
+        },
+        "components": _components(
+            portfolio.technical_premium, portfolio.expenses, portfolio.profit, portfolio.final_quoted_premium
+        ),
+    }
+
+
+def batch_context(state: SessionState) -> dict[str, object]:
+    """Template variables describing the uploaded batch and the batch policy being viewed."""
+    return {
+        "batch": state.batch,
+        "viewing_batch": state.viewing_batch,
+        "batch_index": state.active,
+        "batch_policy": state.active_policy,
+        "target": state.target,  # posted back by editable forms so changes apply to what the page showed
     }
 
 
